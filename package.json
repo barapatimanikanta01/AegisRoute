@@ -1,0 +1,13 @@
+{
+  "name": "aegis-route",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AegisRoute: AI-Powered Emergency Response & Supply Chain Coordination Platform",
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "test:backend": "npm --prefix backend test",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build"
+  }
+}

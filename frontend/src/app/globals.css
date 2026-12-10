@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #050811;
+  color: #e2e8f0;
+  height: 100%;
+  overflow-x: hidden;
+}
+
+/* Tactical scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070b14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Tactical Leaflet overrides */
+.leaflet-container {
+  background: radial-gradient(circle at 50% 45%, #0c1628 0%, #060a14 100%) !important;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+.leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(95%) saturate(55%);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #0b1220 !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65) !important;
+  border-radius: 8px !important;
+}
+
+.leaflet-popup-close-button {
+  color: #94a3b8 !important;
+}
+
+.aegis-truck-icon,
+.aegis-pin-icon {
+  background: transparent;
+  border: none;
+}
+
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.aegis-route-blocked {
+  animation: dashFlow 1.2s linear infinite;
+}
