@@ -87,7 +87,7 @@ export function KpiBar({
         />
         <KpiCard
           icon={<Activity className="w-4 h-4 text-amber-400" />}
-          label="Critical Deficit"
+          label="Critical Need"
           value={`${kpis.unfulfilledCriticalDemand} u`}
           accent="border-amber-500/30 bg-amber-950/20"
           valueColor={
