@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Cpu, Terminal } from 'lucide-react';
 import type { AgentLogEntry, AgentName } from '@shared/types';
 
@@ -34,11 +34,21 @@ const FILTERS: ('ALL' | AgentName)[] = [
 
 export function AgentFeed({ logs }: AgentFeedProps) {
   const [filter, setFilter] = useState<'ALL' | AgentName>('ALL');
+  const feedRef = useRef<HTMLDivElement | null>(null);
+  const newestLogId = logs[0]?.id ?? '';
 
   const visibleLogs = useMemo(() => {
     if (filter === 'ALL') return logs;
     return logs.filter((l) => l.agent === filter || l.targetAgent === filter);
   }, [logs, filter]);
+
+  useEffect(() => {
+    const el = feedRef.current;
+    if (!el || !newestLogId) return;
+    if (el.scrollTop < 60) {
+      el.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [newestLogId, filter]);
 
   return (
     <aside className="flex flex-col h-full bg-obsidian-900 border-l border-slate-800/90 overflow-hidden">
@@ -73,7 +83,7 @@ export function AgentFeed({ logs }: AgentFeedProps) {
       </div>
 
       {/* Terminal Stream */}
-      <div className="flex-1 overflow-y-auto p-2.5 space-y-2 font-mono text-[11px]">
+      <div ref={feedRef} className="flex-1 overflow-y-auto p-2.5 space-y-2 font-mono text-[11px]">
         {visibleLogs.length === 0 && (
           <div className="text-slate-500 text-center py-8">
             Awaiting multi-agent telemetry events...

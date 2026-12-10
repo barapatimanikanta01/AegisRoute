@@ -60,7 +60,7 @@ export function KpiBar({
               }`}
             >
               <Radio className={`w-3 h-3 ${connected ? 'animate-pulse' : ''}`} />
-              {connected ? 'LOCAL CORE LIVE' : 'PAUSED'}
+              {connected ? (running ? 'BACKEND LIVE' : 'CONNECTED · PAUSED') : 'RECONNECTING...'}
             </span>
           </div>
           <p className="text-[11px] font-mono text-slate-400">

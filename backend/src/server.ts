@@ -5,16 +5,42 @@ import { WebSocket, WebSocketServer } from 'ws';
 import type { ScenarioType, SimulationState } from '../../shared/types.js';
 import { AegisOrchestrator } from '../../shared/engine/orchestrator.js';
 
+try {
+  process.loadEnvFile();
+} catch {
+  // .env is optional; defaults below apply when absent
+}
+
 const PORT = Number(process.env.PORT ?? 4000);
 const TICK_MS = Number(process.env.TICK_MS ?? 1500);
+const RAW_CORS_ORIGIN =
+  process.env.CORS_ORIGIN ?? 'http://localhost:3000,http://127.0.0.1:3000';
+const ALLOWED_ORIGINS = RAW_CORS_ORIGIN.split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
 
 const app = express();
-app.use(cors());
+app.use(
+  cors({
+    origin: ALLOWED_ORIGINS.includes('*') ? true : ALLOWED_ORIGINS,
+    credentials: true,
+  })
+);
 app.use(express.json());
 
 const orchestrator = new AegisOrchestrator();
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({
+  server,
+  path: '/ws',
+  verifyClient: ({ origin }, done) => {
+    if (!origin || ALLOWED_ORIGINS.includes('*') || ALLOWED_ORIGINS.includes(origin)) {
+      done(true);
+      return;
+    }
+    done(false, 403, 'Origin not allowed');
+  },
+});
 
 function broadcastState(state: SimulationState, eventName = 'STATE_UPDATE'): void {
   const payload = JSON.stringify({
@@ -84,17 +110,18 @@ app.post('/api/orchestrate/reconcile', (_req, res) => {
   res.json(output);
 });
 
-app.post('/api/scenarios/:type', (req, res) => {
-  const rawType = req.params.type.toUpperCase() as ScenarioType;
-  const allowed: ScenarioType[] = [
-    'FLASH_FLOOD_HWY9',
-    'SURGE_MEDICAL_DEMAND',
-    'TRUCK_BREAKDOWN',
-    'SEISMIC_CAUSEWAY_CLOSURE',
-    'RESET',
-  ];
-  if (!allowed.includes(rawType)) {
-    res.status(400).json({ error: `Unknown scenario: ${req.params.type}` });
+const ALLOWED_SCENARIOS: ScenarioType[] = [
+  'FLASH_FLOOD_HWY9',
+  'SURGE_MEDICAL_DEMAND',
+  'TRUCK_BREAKDOWN',
+  'SEISMIC_CAUSEWAY_CLOSURE',
+  'RESET',
+];
+
+function handleScenarioTrigger(rawInput: string | undefined, res: express.Response): void {
+  const rawType = (rawInput ?? '').toUpperCase() as ScenarioType;
+  if (!ALLOWED_SCENARIOS.includes(rawType)) {
+    res.status(400).json({ error: `Unknown scenario: ${rawInput ?? ''}` });
     return;
   }
   const state = orchestrator.triggerScenario(rawType);
@@ -105,6 +132,15 @@ app.post('/api/scenarios/:type', (req, res) => {
     orchestratorOutput: state.lastOrchestratorOutput,
     state,
   });
+}
+
+app.post('/api/scenarios/trigger', (req, res) => {
+  const body = req.body as { type?: string; scenario?: string } | undefined;
+  handleScenarioTrigger(body?.type ?? body?.scenario, res);
+});
+
+app.post('/api/scenarios/:type', (req, res) => {
+  handleScenarioTrigger(req.params.type, res);
 });
 
 app.post('/api/simulation/toggle', (_req, res) => {
@@ -122,6 +158,23 @@ app.post('/api/hitl/toggle', (req, res) => {
   const state = orchestrator.setHitlGate(enabled);
   broadcastState(state);
   res.json({ ok: true, hitlGateEnabled: state.hitlGateEnabled, state });
+});
+
+app.post('/api/dispatch/approve', (req, res) => {
+  const body = req.body as
+    | { alertId?: string; action?: 'APPROVE' | 'REJECT'; approved?: boolean }
+    | undefined;
+  const alertId = body?.alertId?.trim();
+  if (!alertId) {
+    res.status(400).json({ error: 'alertId is required' });
+    return;
+  }
+  const reject = body?.action === 'REJECT' || body?.approved === false;
+  const state = reject
+    ? orchestrator.rejectAlert(alertId)
+    : orchestrator.approveAlert(alertId);
+  broadcastState(state, 'HITL_RESOLVED');
+  res.json({ ok: true, state });
 });
 
 app.post('/api/hitl/approve/:alertId', (req, res) => {
